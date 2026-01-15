@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+    <title>Mouth Dream</title>
+    <style>
+        /* Surreal Gothic Fonts */
+        @font-face {
+            font-family: 'Jacquard';
+            src: url('assets/fonts/Jacquard_12/Jacquard12-Regular.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        @font-face {
+            font-family: 'New Rocker';
+            src: url('assets/fonts/New_Rocker/NewRocker-Regular.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        @font-face {
+            font-family: 'Castoro Titling';
+            src: url('assets/fonts/Castoro_Titling/CastoroTitling-Regular.ttf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            background: #0d0a0a;
+            touch-action: none;
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            cursor: none;
+            /* PSX crisp pixel upscaling */
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        /* Custom hand cursor */
+        #hand-cursor {
+            position: fixed;
+            pointer-events: none;
+            font-size: 48px;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            user-select: none;
+            transition: transform 0.1s ease;
+        }
+
+        #hand-cursor.grabbing {
+            transform: translate(-50%, -50%) scale(0.9);
+        }
+
+        /* Loading screen */
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0d0a0a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #4a3728;
+            font-family: 'Castoro Titling', serif;
+            font-size: 18px;
+            letter-spacing: 2px;
+            text-transform: lowercase;
+            z-index: 2000;
+        }
+
+        #loading.hidden {
+            display: none;
+        }
+
+        /* Game UI - Surreal Gothic */
+        #game-ui {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            color: #e8dcc8;
+            text-shadow: 0 0 10px rgba(139, 69, 19, 0.8), 2px 2px 4px rgba(0,0,0,0.9);
+            pointer-events: none;
+        }
+
+        #timer {
+            font-family: 'New Rocker', serif;
+            font-size: 52px;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            color: #c9b896;
+        }
+
+        #progress-container {
+            width: 200px;
+            height: 16px;
+            background: rgba(13, 10, 10, 0.7);
+            border: 2px solid #4a3728;
+            border-radius: 0;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #8b4513, #a0522d, #6b3a1f);
+            transition: width 0.1s ease-out;
+            box-shadow: 0 0 8px rgba(139, 69, 19, 0.6);
+        }
+
+        #progress-text {
+            font-family: 'Castoro Titling', serif;
+            font-size: 14px;
+            margin-top: 8px;
+            letter-spacing: 1px;
+            text-transform: lowercase;
+            opacity: 0.85;
+        }
+
+        /* Title Screen */
+        #title-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding-top: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            flex-direction: column;
+            z-index: 150;
+            pointer-events: none;
+            opacity: 1;
+            transition: opacity 1s ease-out;
+        }
+
+        #title-screen.hidden {
+            opacity: 0;
+        }
+
+        #title-screen h1 {
+            font-family: 'Jacquard', serif;
+            font-size: 72px;
+            color: #c9b896;
+            letter-spacing: 6px;
+            text-shadow: 0 0 30px rgba(139, 69, 19, 0.8), 0 0 60px rgba(139, 69, 19, 0.4);
+            margin-bottom: 30px;
+        }
+
+        #title-screen p {
+            font-family: 'Castoro Titling', serif;
+            font-size: 18px;
+            color: #8b7355;
+            letter-spacing: 2px;
+            text-transform: lowercase;
+            opacity: 0.9;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Scissors Prompt */
+        #scissors-prompt {
+            position: fixed;
+            bottom: 15%;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            z-index: 150;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        }
+
+        #scissors-prompt.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #scissors-prompt p {
+            font-family: 'Jacquard', serif;
+            font-size: 36px;
+            color: #c9b896;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px rgba(139, 69, 19, 0.8), 0 0 40px rgba(139, 69, 19, 0.4);
+            animation: pulse-glow 1.5s ease-in-out infinite;
+        }
+
+        #win-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(13, 10, 10, 0.0);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 200;
+            color: #e8dcc8;
+            opacity: 0;
+            transition: opacity 1.5s ease-in, background 1.5s ease-in;
+        }
+
+        #win-screen.show {
+            display: flex;
+        }
+
+        #win-screen.visible {
+            opacity: 1;
+            background: rgba(13, 10, 10, 0.85);
+        }
+
+        #win-screen h1 {
+            font-family: 'Jacquard', serif;
+            font-size: 80px;
+            margin-bottom: 20px;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            text-shadow: 0 0 20px rgba(139, 69, 19, 0.8), 0 0 40px rgba(139, 69, 19, 0.4);
+            color: #c9b896;
+        }
+
+        #final-time {
+            font-family: 'New Rocker', serif;
+            font-size: 56px;
+            color: #a0522d;
+            text-shadow: 0 0 15px rgba(139, 69, 19, 0.6);
+            letter-spacing: 3px;
+        }
+
+        #win-subtitle {
+            font-family: 'Castoro Titling', serif;
+            font-size: 18px;
+            margin-top: 10px;
+            opacity: 0.7;
+            letter-spacing: 2px;
+            text-transform: lowercase;
+        }
+
+        #restart-btn {
+            margin-top: 40px;
+            padding: 18px 40px;
+            font-size: 20px;
+            background: transparent;
+            border: 2px solid #4a3728;
+            color: #c9b896;
+            cursor: pointer;
+            font-family: 'Castoro Titling', serif;
+            letter-spacing: 3px;
+            text-transform: lowercase;
+            pointer-events: auto;
+            transition: all 0.3s ease;
+        }
+
+        #restart-btn:hover {
+            background: rgba(139, 69, 19, 0.3);
+            border-color: #8b4513;
+            color: #e8dcc8;
+            box-shadow: 0 0 15px rgba(139, 69, 19, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">loading physics...</div>
+    <div id="canvas-container"></div>
+    <div id="hand-cursor"></div>
+
+    <!-- Game UI -->
+    <div id="game-ui">
+        <div id="timer">0:00.00</div>
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+        <div id="progress-text">0% pulled</div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen">
+        <h1>Mouth Dream</h1>
+        <p>click or tap to pull the string out of my mouth</p>
+    </div>
+
+    <!-- Scissors Prompt -->
+    <div id="scissors-prompt">
+        <p>use the scissors</p>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen">
+        <h1>PULLED</h1>
+        <div id="final-time">0:00.00</div>
+        <div id="win-subtitle">the twine is gone</div>
+        <button id="restart-btn">pull again</button>
+    </div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- GLTFLoader for Meshy models -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"></script>
+
+    <!-- OrbitControls for debugging -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- Post-processing -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+
+    <!-- lil-gui for tweaking -->
+    <script src="https://cdn.jsdelivr.net/npm/lil-gui@0.19/dist/lil-gui.umd.min.js"></script>
+
+    <!-- Ammo.js (Bullet physics) - local copy -->
+    <script src="ammo.js"></script>
+    <script>
+        function loadGame() {
+            // Check for soft body support
+            if (typeof Ammo.btSoftBodyRigidBodyCollisionConfiguration === 'function') {
+                console.log('Ammo.js has soft body support!');
+            } else {
+                console.warn('Ammo.js does NOT have soft body support');
+            }
+
+            const script = document.createElement('script');
+            script.src = 'game.js';
+            document.body.appendChild(script);
+        }
+
+        // Handle different Ammo.js loading patterns
+        if (typeof Ammo === 'function') {
+            // Factory function - call it to get the library
+            Ammo().then(function(AmmoLib) {
+                window.Ammo = AmmoLib;
+                console.log('Ammo.js initialized via promise');
+                loadGame();
+            }).catch(function(err) {
+                console.error('Ammo.js init failed:', err);
+            });
+        } else if (typeof Ammo === 'object' && Ammo !== null) {
+            console.log('Ammo.js loaded as object');
+            loadGame();
+        } else {
+            console.error('Ammo.js failed to load');
+        }
+    </script>
+</body>
+</html>
