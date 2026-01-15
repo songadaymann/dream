@@ -8,7 +8,7 @@ const DEBUG = {
     showHelpers: false,          // Show axis helpers
     orbitControls: false,        // Disable - conflicts with rope grabbing
     logGrabState: false,         // Log grab/release events
-    showGUI: false              // Show placement GUI (turn on to tweak)
+    showGUI: false               // Show placement GUI (turn on to tweak)
 };
 
 // PSX effect settings
@@ -206,7 +206,7 @@ let ropeMaterial = null;
 let ropeCurrentLength = 4;   // Track actual rope length for shader
 const ROPE_SEGMENTS = 150;   // More segments for longer rope
 const ROPE_TOTAL_LENGTH = 30; // Total rope available (most starts hidden)
-const ROPE_VISIBLE_START = 0.1; // How much hangs out initially (just 2 nodes)
+const ROPE_VISIBLE_START = 1; // How much hangs out initially
 const ROPE_RADIUS = 0.025;   // Thin twine
 
 // Rope feeding system
